@@ -7,7 +7,7 @@ import streamlit as st
 st.set_page_config(page_title="House Price Predictor", page_icon="🏠")
 st.title("🏠 House Price Prediction")
 
-MMODEL_PATH = Path(__file__).parent / "models" / "house_price_model.joblib"
+MODEL_PATH = Path(__file__).parent / "models" / "house_price_model.joblib"
 
 
 @st.cache_resource
