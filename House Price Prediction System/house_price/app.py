@@ -1,4 +1,3 @@
-"""Streamlit UI. Run: streamlit run app.py"""
 from pathlib import Path
 
 import joblib

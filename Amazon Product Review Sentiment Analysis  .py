@@ -1,9 +1,4 @@
-"""
-Product Review Sentiment Classifier (positive / negative)
 
-1. Put the downloaded zip next to this script and set ZIP_PATH below.
-2. Run:  python review_sentiment.py
-"""
 import re
 import zipfile
 
@@ -14,14 +9,14 @@ from sklearn.metrics import accuracy_score, classification_report, f1_score
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 
-# ---------------- SETTINGS (edit these) ----------------
-ZIP_PATH = "archive.zip"   # your downloaded zip (or a .csv file)
-TEXT_COL = None    # e.g. "Review Text"; None = auto-detect
-LABEL_COL = None   # e.g. "Rating";      None = auto-detect
-# -------------------------------------------------------
+#SETTINGS
+ZIP_PATH = "archive.zip"
+TEXT_COL = None
+LABEL_COL = None
 
 
-# 1. LOAD ---------------------------------------------------------------
+
+
 def read_data(path):
     if path.lower().endswith(".zip"):
         with zipfile.ZipFile(path) as z:
@@ -41,7 +36,7 @@ def find_column(df, keywords, skip=None):
 
 
 def to_label(value):
-    """Star rating -> 1 (positive: 4-5), 0 (negative: 1-2), None (3 = neutral, dropped)."""
+
     text = str(value).lower()
     if "positive" in text:
         return 1
@@ -54,7 +49,7 @@ def to_label(value):
     return 1 if rating >= 4 else 0 if rating <= 2 else None
 
 
-# 2. CLEAN --------------------------------------------------------------
+
 def clean_text(text):
     text = str(text).lower()
     text = re.sub(r"<[^>]+>|http\S+", " ", text)   # remove HTML tags and URLs
@@ -76,7 +71,7 @@ def main():
     data = data[data["clean"] != ""].drop_duplicates(subset="clean")
     print(f"{len(data)} reviews | positive: {data['label'].sum()} | negative: {(data['label'] == 0).sum()}")
 
-    # 3. SPLIT + TRAIN ---------------------------------------------------
+
     X_train, X_test, y_train, y_test = train_test_split(
         data["clean"], data["label"], test_size=0.2, random_state=42, stratify=data["label"]
     )
@@ -86,13 +81,13 @@ def main():
     ])
     model.fit(X_train, y_train)
 
-    # 4. EVALUATE --------------------------------------------------------
+
     pred = model.predict(X_test)
     print(f"\nAccuracy: {accuracy_score(y_test, pred):.4f}")
     print(f"F1-score: {f1_score(y_test, pred):.4f}\n")
     print(classification_report(y_test, pred, target_names=["negative", "positive"]))
 
-    # Predict new reviews
+
     for review in ["Great quality, works perfectly. Love it!", "Broke after two days. Total waste of money."]:
         label = "POSITIVE" if model.predict([clean_text(review)])[0] == 1 else "NEGATIVE"
         print(f"[{label}] {review}")

@@ -1,8 +1,8 @@
 FILE = "Record.txt"
-PASSING_AVERAGE = 75  # adjust to your instructor's passing mark
+PASSING_AVERAGE = 75
 
 
-# ---------- Functions ----------
+
 def load_records():
     records = []
     try:
@@ -27,7 +27,6 @@ def save_records(records):
 
 
 def read_scores():
-    """Ask for 3 quiz scores. Returns a list of ints, or None if invalid."""
     raw = input("Enter 3 quiz Scores: ").split()
     if len(raw) != 3:
         print("Input Invalid or not 3 quiz scores")
@@ -107,7 +106,7 @@ def display_report(records):
     print(f"Passed: {passed}  Failed: {len(averages) - passed}\n")
 
 
-# ---------- Main program ----------
+
 def main():
     print("This is a Student Record System choose below\n")
     records = load_records()

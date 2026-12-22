@@ -4,7 +4,7 @@ Sales Data Analysis
 1. Load and combine CSV files (from a zip, folder or single file) with Pandas
 2. Clean the data (missing values, bad types, dates, duplicates)
 3. Analyze monthly sales, top-selling products, and sales by city
-4. Create charts with Matplotlib
+
 
 Usage:
     python sales_analysis.py                            # uses the default path in main()
@@ -12,9 +12,7 @@ Usage:
     python sales_analysis.py --data Sales_Data          # folder of CSVs
     python sales_analysis.py --demo                     # generate sample data
 
-Expected columns (edit COLS below if yours are named differently):
-    Order ID, Amount, Profit, Quantity, Category, Sub-Category,
-    PaymentMode, Order Date, State, City
+
 """
 
 import argparse
@@ -29,10 +27,9 @@ import numpy as np
 import pandas as pd
 
 OUT_DIR = "output"
-CHARTS_ROOT = "."   # where the Charts_<date> folder is created ("." = current folder)
+CHARTS_ROOT = "."
 
-# Column names in YOUR dataset. If yours are named differently, change only
-# the right-hand side. "Sub-Category" is treated as the product.
+
 COLS = {
     "order_id": "Order ID",
     "sales": "Amount",
@@ -47,11 +44,9 @@ COLS = {
 }
 
 
-# --------------------------------------------------------------------------
-# Dataset reader: reads a .zip, a folder, or a single file into one DataFrame
-# --------------------------------------------------------------------------
+
 DEFAULT_EXTENSIONS = (".csv", ".tsv", ".json", ".jsonl")
-_ENCODINGS = ("utf-8", "utf-8-sig", "latin-1")  # tried in order
+_ENCODINGS = ("utf-8", "utf-8-sig", "latin-1")
 
 
 def _clean_ext(name: str) -> str:
@@ -63,7 +58,7 @@ def _clean_ext(name: str) -> str:
 
 
 def _parse(raw: bytes, name: str, **kwargs) -> pd.DataFrame:
-    """Parse raw bytes of one file into a DataFrame, based on its extension."""
+
     ext = _clean_ext(name)
     compression = "gzip" if name.lower().endswith(".gz") else None
 
@@ -95,7 +90,7 @@ def _is_data_member(name: str, extensions: Iterable[str]) -> bool:
 
 
 def list_dataset_files(path: str, extensions: Iterable[str] = DEFAULT_EXTENSIONS) -> List[str]:
-    """Return the data files that read_dataset() would load."""
+
     if zipfile.is_zipfile(path):
         with zipfile.ZipFile(path) as zf:
             return sorted(n for n in zf.namelist() if _is_data_member(n, extensions))
@@ -115,14 +110,7 @@ def read_dataset(path: str,
                  add_source: bool = False,
                  verbose: bool = True,
                  **read_kwargs) -> pd.DataFrame:
-    """
-    Load and concatenate every data file found at `path`.
 
-    path        : .zip file, folder, or single data file
-    extensions  : which file types to include
-    add_source  : add a 'source_file' column with each row's origin file
-    read_kwargs : passed to pd.read_csv / pd.read_json (e.g. nrows=1000, usecols=[...])
-    """
     if not os.path.exists(path):
         raise FileNotFoundError(f"Path not found: {path}")
 
@@ -160,9 +148,7 @@ def read_dataset(path: str,
     return combined
 
 
-# --------------------------------------------------------------------------
-# 0. Optional demo data (same layout as the real dataset; values are made up)
-# --------------------------------------------------------------------------
+
 def make_demo_data(folder: str, rows: int = 1200, seed: int = 42) -> None:
     rng = np.random.default_rng(seed)
     os.makedirs(folder, exist_ok=True)
@@ -190,40 +176,36 @@ def make_demo_data(folder: str, rows: int = 1200, seed: int = 42) -> None:
                      modes[int(rng.integers(len(modes)))], d.strftime("%d-%m-%Y"),
                      f"Customer {i % 300}", state, city, d.strftime("%b-%y")])
     df = pd.DataFrame(recs, columns=cols)
-    df.loc[len(df)] = [np.nan] * len(cols)          # a blank row, like real exports
+    df.loc[len(df)] = [np.nan] * len(cols)
     df.to_csv(os.path.join(folder, "orders.csv"), index=False)
 
 
-# --------------------------------------------------------------------------
-# 1. Load + combine
-# --------------------------------------------------------------------------
+
 def load_data(source: str) -> pd.DataFrame:
     """source can be a folder of CSVs, a single CSV, or a .zip archive."""
     return read_dataset(source, extensions=(".csv",))
 
 
-# --------------------------------------------------------------------------
-# 2. Clean
-# --------------------------------------------------------------------------
+
 DATE_FORMATS = ["%d-%m-%Y", "%d/%m/%Y", "%Y-%m-%d", "%m/%d/%Y",
                 "%d-%m-%y", "%d-%b-%y", "%m/%d/%y %H:%M"]
 
 
 def _to_num(s: pd.Series) -> pd.Series:
-    """Numbers from text, ignoring commas and currency symbols."""
+
     return pd.to_numeric(s.astype(str).str.replace(r"[^\d.\-]", "", regex=True),
                          errors="coerce")
 
 
 def parse_dates(s: pd.Series) -> pd.Series:
-    """Try common formats and keep the one that parses the most rows."""
+
     s = s.astype(str).str.strip()
     best, best_fmt, best_n = None, None, -1
     for fmt in DATE_FORMATS:
         p = pd.to_datetime(s, format=fmt, errors="coerce")
         if p.notna().sum() > best_n:
             best, best_fmt, best_n = p, fmt, p.notna().sum()
-    if best_n < 0.5 * len(s):   # none of the known formats fit: let pandas infer
+    if best_n < 0.5 * len(s):
         best = pd.to_datetime(s, errors="coerce", format="mixed", dayfirst=True)
         best_fmt = "inferred (day first)"
     print(f"Date format used: {best_fmt}  "
@@ -248,9 +230,8 @@ def clean_data(df: pd.DataFrame) -> pd.DataFrame:
     # Use short internal names from here on
     df = df.rename(columns={v: k for k, v in COLS.items()})
 
-    df = df.dropna(how="all")                        # fully blank rows
-    df = df[df["date"].astype(str) != COLS["date"]]  # header rows repeated inside files
-
+    df = df.dropna(how="all")
+    df = df[df["date"].astype(str) != COLS["date"]]
     for c in ("sales", "profit", "qty"):
         df[c] = _to_num(df[c])
     for c in ("category", "product", "payment", "state", "city", "order_id"):
@@ -269,14 +250,12 @@ def clean_data(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def add_features(df: pd.DataFrame) -> pd.DataFrame:
-    df["month"] = df["date"].dt.to_period("M")           # keeps year + month apart
+    df["month"] = df["date"].dt.to_period("M")
     df["city_state"] = df["city"] + " (" + df["state"].fillna("?") + ")"
     return df
 
 
-# --------------------------------------------------------------------------
-# 3. Analysis
-# --------------------------------------------------------------------------
+
 def analyze(df: pd.DataFrame) -> dict:
     return {
         "monthly": df.groupby("month").agg(Sales=("sales", "sum"), Profit=("profit", "sum")),
@@ -317,18 +296,16 @@ def print_insights(df: pd.DataFrame, r: dict) -> None:
     print(r["categories"].sort_values("Sales", ascending=False).round(2).to_string())
 
 
-# --------------------------------------------------------------------------
-# 4. Charts
-# --------------------------------------------------------------------------
+
 def save_chart(fig, name: str, r: dict, folder: str, stamp: datetime) -> None:
-    """Save a chart with the date in the file name and printed on the image."""
+
     fig.text(0.99, 0.005, f"Generated {stamp:%Y-%m-%d %H:%M}  |  Data: {r['period']}",
              ha="right", va="bottom", fontsize=8, color="gray")
     fig.savefig(os.path.join(folder, f"{name}_{stamp:%Y-%m-%d}.png"), dpi=150)
 
 
 def create_chart_folder() -> str:
-    """Create (if needed) a folder named Charts_YYYY-MM-DD and return its path."""
+
     folder = os.path.join(CHARTS_ROOT, f"Charts_{datetime.now():%Y-%m-%d}")
     os.makedirs(folder, exist_ok=True)
     return folder
@@ -337,7 +314,7 @@ def create_chart_folder() -> str:
 def make_charts(r: dict, folder: str, stamp: datetime, show: bool = True) -> None:
     thousands = lambda x, _: f"{x / 1000:,.0f}K"
 
-    # Monthly sales and profit
+
     m = r["monthly"]
     labels = [str(p) for p in m.index]
     fig, ax = plt.subplots(figsize=(10, 5))
@@ -352,7 +329,7 @@ def make_charts(r: dict, folder: str, stamp: datetime, show: bool = True) -> Non
     fig.tight_layout()
     save_chart(fig, "monthly_sales", r, folder, stamp)
 
-    # Top products (Sub-Category) by sales
+
     p = r["products"].sort_values("Revenue").tail(10)
     fig, ax = plt.subplots(figsize=(9, 6))
     ax.barh(p.index, p["Revenue"], color="#e07a1f")
@@ -361,7 +338,7 @@ def make_charts(r: dict, folder: str, stamp: datetime, show: bool = True) -> Non
     fig.tight_layout()
     save_chart(fig, "top_products", r, folder, stamp)
 
-    # Units sold per product
+
     q = r["products"].sort_values("Quantity").tail(10)
     fig, ax = plt.subplots(figsize=(9, 6))
     ax.barh(q.index, q["Quantity"], color="#9467bd")
@@ -378,7 +355,7 @@ def make_charts(r: dict, folder: str, stamp: datetime, show: bool = True) -> Non
     fig.tight_layout()
     save_chart(fig, "sales_by_city", r, folder, stamp)
 
-    # Sales and profit by category
+
     cat = r["categories"].sort_values("Sales", ascending=False)
     x = np.arange(len(cat))
     fig, ax = plt.subplots(figsize=(9, 5))
@@ -392,7 +369,7 @@ def make_charts(r: dict, folder: str, stamp: datetime, show: bool = True) -> Non
     fig.tight_layout()
     save_chart(fig, "category_sales_profit", r, folder, stamp)
 
-    # Sales by payment mode
+
     pay = r["payment"]
     fig, ax = plt.subplots(figsize=(8, 5))
     ax.bar(pay.index, pay.values, color="#17becf")
@@ -406,7 +383,7 @@ def make_charts(r: dict, folder: str, stamp: datetime, show: bool = True) -> Non
         plt.show()
 
 
-# --------------------------------------------------------------------------
+
 def main():
     ap = argparse.ArgumentParser(description="Sales data analysis")
     ap.add_argument("--data", "--data-dir", dest="data", default="Sales Analysis Dataset.zip",
